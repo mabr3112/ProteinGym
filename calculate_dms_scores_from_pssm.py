@@ -64,8 +64,13 @@ def _load_pssm(pssm_path: PathLike) -> tuple[pd.DataFrame, pd.Series | None]:
     probabilities = pd.DataFrame(probability_values, index=positions, columns=list(AA_ALPHABET))
 
     query_aa = None
-    if "query_aa" in column_lookup:
-        query_values = pssm[column_lookup["query_aa"]].astype(str).str.strip().str.upper()
+    reference_columns = [
+        column_lookup[name] for name in ("query_aa", "reference_aa") if name in column_lookup
+    ]
+    if len(reference_columns) > 1:
+        raise ValueError("PSSM must not contain both 'query_aa' and 'reference_aa'")
+    if reference_columns:
+        query_values = pssm[reference_columns[0]].astype(str).str.strip().str.upper()
         invalid = ~query_values.isin(list(AA_ALPHABET))
         if invalid.any():
             bad_positions = positions[invalid.to_numpy()].tolist()
@@ -163,10 +168,10 @@ def calculate_dms_scores_from_pssm(
     """Calculate five ProteinGym metrics for one substitution DMS dataset.
 
     The PSSM must be delimited text with a one-indexed ``position`` column,
-    optional ``query_aa`` column, and one column for each canonical amino acid.
-    Values must be non-negative. Each row may contain probabilities or
-    proportional probability weights because row-wise scaling cancels in the
-    mutant-versus-WT log odds.
+    optional ``query_aa`` or ``reference_aa`` column, and one column for each
+    canonical amino acid. Values must be non-negative. Each row may contain
+    probabilities or proportional probability weights because row-wise scaling
+    cancels in the mutant-versus-WT log odds.
 
     The returned dictionary can be consumed directly by another Python script.
     If ``output_csv`` is supplied, the same values are written as one CSV row.
