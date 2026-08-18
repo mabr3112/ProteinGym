@@ -11,6 +11,7 @@ __pycache__
 # From GitHub .gitignore Python template
 
 # Ignore large files, download manually
+DMS_ProteinGym_substitutions/
 # data/reference_files/
 # data/
 alignments
